@@ -291,6 +291,13 @@ fn rmain(config: &mut Config) -> Result<()> {
         // SAFETY: not safe in multi-threaded environment
         unsafe { env::set_var("WASIXCC_WASM_EXCEPTIONS", "legacy") };
         config.verbose(|| config.info("Set WASIXCC_WASM_EXCEPTIONS=legacy"));
+
+        // The Rust targets here are WASIX v1, while wasixcc builds for WASIX
+        // v2 by default from 0.5.0 on. Objects of the two cannot be mixed.
+        // Earlier versions only know v1 and ignore the setting.
+        // SAFETY: not safe in multi-threaded environment
+        unsafe { env::set_var("WASIXCC_TARGET", "wasm32-wasi") };
+        config.verbose(|| config.info("Set WASIXCC_TARGET=wasm32-wasi"));
     }
 
     // For the -dl target, enable position-independent code for dynamic
