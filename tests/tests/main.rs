@@ -3,16 +3,13 @@ use assert_cmd::prelude::*;
 use predicates::prelude::*;
 use predicates::str::{contains, is_match};
 use regex::Regex;
+use std::path::PathBuf;
 use std::process::Command;
 
 mod support;
 
 fn cargo_wasix(args: &str) -> Command {
-    let mut me = std::env::current_exe().unwrap();
-    me.pop();
-    me.pop();
-    me.push("cargo-wasix");
-    me.set_extension(std::env::consts::EXE_EXTENSION);
+    let me = PathBuf::from(env!("CARGO_BIN_EXE_cargo-wasix"));
 
     let mut cmd = Command::new(&me);
     cmd.arg("wasix");
@@ -1239,15 +1236,16 @@ fn wasixcc_env_vars_set() -> Result<()> {
 }
 
 #[test]
-fn wasixcc_pic_and_exceptions_for_dl_target() -> Result<()> {
-    // Test that WASIXCC_PIC and WASIXCC_WASM_EXCEPTIONS are set for -dl target
+fn wasixcc_settings_for_dl_target() -> Result<()> {
+    // Test that WASIXCC_PIC, WASIXCC_WASM_EXCEPTIONS and WASIXCC_TARGET are set
+    // for -dl target
     let p = support::project()
         .file("src/main.rs", "fn main() {}")
         .file(
             "build.rs",
             r#"
                 fn main() {
-                    for var in ["WASIXCC_PIC", "WASIXCC_WASM_EXCEPTIONS"] {
+                    for var in ["WASIXCC_PIC", "WASIXCC_WASM_EXCEPTIONS", "WASIXCC_TARGET"] {
                         println!("cargo:rerun-if-env-changed={}", var);
                         if let Ok(v) = std::env::var(var) {
                             println!("cargo:warning={} is set to: {}", var, v);
@@ -1286,16 +1284,27 @@ fn wasixcc_pic_and_exceptions_for_dl_target() -> Result<()> {
             "Expected WASIXCC_WASM_EXCEPTIONS=legacy, stderr:\n{}",
             stderr
         );
+        assert!(
+            stderr.contains("WASIXCC_TARGET is set to: wasm32-wasi\n"),
+            "Expected WASIXCC_TARGET=wasm32-wasi, stderr:\n{}",
+            stderr
+        );
 
-        // Even a value from the environment is overridden: mismatched EH
-        // configurations must not reach the build.
+        // Even values from the environment are overridden: mismatched EH
+        // configurations and targets must not reach the build.
         let mut cmd = p.cargo_wasix("build");
         cmd.env("WASIXCC_WASM_EXCEPTIONS", "exnref");
+        cmd.env("WASIXCC_TARGET", "wasm32-wasixv2");
         let output = cmd.assert().success();
         let stderr = String::from_utf8_lossy(&output.get_output().stderr);
         assert!(
             stderr.contains("WASIXCC_WASM_EXCEPTIONS is set to: legacy"),
             "Expected the exnref value from the environment to be overridden, stderr:\n{}",
+            stderr
+        );
+        assert!(
+            stderr.contains("WASIXCC_TARGET is set to: wasm32-wasi\n"),
+            "Expected the target from the environment to be overridden, stderr:\n{}",
             stderr
         );
     }
