@@ -98,7 +98,7 @@ jobs:
           - os: "macos-15"
             dist-args: "--artifacts=local --target=aarch64-apple-darwin"
             install-dist: "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/axodotdev/cargo-dist/releases/download/v0.2.0/cargo-dist-installer.sh | sh"
-          - os: "macos-13"
+          - os: "macos-15-intel"
             dist-args: "--artifacts=local --target=x86_64-apple-darwin"
             install-dist: "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/axodotdev/cargo-dist/releases/download/v0.2.0/cargo-dist-installer.sh | sh"
           - os: "windows-2022"
